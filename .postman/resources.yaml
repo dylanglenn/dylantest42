@@ -1,13 +1,8 @@
-# Use this workspace to collaborate
 workspace:
   id: be8a2781-335b-466f-940d-d1834df7b960
-
 localResources:
   specs:
     - ../index.yaml
-
-# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
-
 cloudResources:
   specs:
     ../index.yaml: 68b7d04f-ebfc-43ad-80c4-2adc602bf4a4
@@ -15,3 +10,7 @@ cloudResources:
   collections:
     ../postman/collections/SafeStar Service API: 51749751-21a730d6-40a0-410d-a36f-efab8032e4b7
     ../postman/collections/SafeStar Service Testing: 51749751-d877a71f-a8e2-4c43-9182-19370635ba44
+  environments:
+    ../postman/environments/Local.environment.yaml: 51749751-dc623da6-daa4-4a6b-a715-a52cb7670dc7
+    ../postman/environments/Prod.environment.yaml: 51749751-faf001c1-445f-41f1-80e8-85dcf6e34f71
+    ../postman/environments/Test.environment.yaml: 51749751-f37032ea-a8c0-4802-8f9c-30c114c404e9
