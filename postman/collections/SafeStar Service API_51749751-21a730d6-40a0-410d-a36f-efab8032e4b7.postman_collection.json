@@ -1,0 +1,2564 @@
+{
+  "info": {
+    "_postman_id": "21a730d6-40a0-410d-a36f-efab8032e4b7",
+    "name": "SafeStar Service API",
+    "description": "## Overview\n\nThe **SafeStar Service API** is a microservice owned by the **Platform Engineering team at PostVehicle Enterprises**. It is responsible for tracking driver and vehicle safety metrics and generating personalized **Driver Messages** — customized feedback that helps drivers understand their safety performance and how to improve.\n\nSafeStar operates as a dedicated safety layer within PostVehicle's microservices architecture. Driver and Vehicle entity management are handled by separate upstream services (the **Driver Service** and **Vehicle Service** respectively), while SafeStar focuses exclusively on safety profiling, scanning, reporting, and display.\n\n### Key Capabilities\n\n- **Driver Safety Profiles** — Create, retrieve, update, and delete safety profiles linked to drivers managed in the Driver Service.\n- **Vehicle Safety Profiles** — Create, retrieve, update, and delete safety profiles linked to vehicles managed in the Vehicle Service, including OBD-II diagnostic codes and sensor status.\n- **Safety Scans** — Trigger asynchronous safety scan runs that evaluate a driver-vehicle pairing, check run status, and cancel in-progress runs.\n- **Diagnostic Reporting** — Generate, retrieve, and send diagnostic reports for a vehicle.\n- **Driver Message Display** — Retrieve a customized safety message for a driver-vehicle pair once safety checks are complete.\n\n---\n\n## Getting Started\n\n### Prerequisites\n\nBefore using the SafeStar Service API, ensure you have:\n\n1. A **Driver ID** from the Driver Service for the driver you want to work with.\n2. A **Vehicle ID** from the Vehicle Service for the vehicle you want to work with.\n3. A valid **API key** to authenticate requests.\n\n### Authentication\n\nAll requests are authenticated using an **API key** passed as the `X-API-Key` request header. The collection is pre-configured to read this from the `vault:apiKey` vault variable.\n\nSet your API key in the Postman Vault:\n- Open the **Vault** panel in Postman and add a secret named `apiKey` with your API key value.\n\n### Environments\n\nThe collection uses a `{{baseUrl}}` environment variable for the base URL. Three environments are available:\n\n| Environment | Description |\n|---|---|\n| **Local** | Points to the Postman mock server for local development and testing |\n| **Test** | For integration testing against the test environment |\n| **Prod** | For production use |\n\nSelect the appropriate environment from the environment selector before sending requests.\n\n### Typical Workflow\n\nFollow these steps to get a customized Driver Message for a driver-vehicle pair:\n\n**1. Create a Driver Safety Profile**\n`POST {{baseUrl}}/driver/:id`\nRegister a safety profile for a driver using their Driver Service ID.\n\n**2. Create a Vehicle Safety Profile**\n`POST {{baseUrl}}/vehicle/:id`\nRegister a safety profile for a vehicle using their Vehicle Service ID. Include vehicle sensor statuses (TPMS, airbags, battery, etc.) and any active OBD-II diagnostic codes.\n\n**3. Run a Safety Scan**\n`POST {{baseUrl}}/run`\nTrigger an asynchronous safety scan for the driver-vehicle pair. Returns a run ID.\n\n**4. Check Run Status**\n`GET {{baseUrl}}/run/:id`\nPoll the status of the safety scan using the run ID returned in step 3. Wait until the scan is complete before proceeding.\n\n**5. Get the Driver Message Display**\n`GET {{baseUrl}}/display`\nOnce safety checks are complete, retrieve the personalized Driver Message for the driver-vehicle pair.\n\n**6. Generate a Diagnostic Report** *(optional)*\n`POST {{baseUrl}}/diagnostics/generate/:vehicleId`\nGenerate a full diagnostic report for the vehicle.\n\n**7. Retrieve & Send the Report** *(optional)*\nUse `GET {{baseUrl}}/diagnostics/:id` to retrieve the report and `POST {{baseUrl}}/diagnostics/send/:id` to send it.\n\n---",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Driver Safety",
+      "item": [
+        {
+          "name": "Create Driver Safety Profile",
+          "id": "d4affc9b-d397-47f1-ac24-c794aadecff2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}:/driver/:id#",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "port": "",
+              "path": [
+                "driver",
+                ":id"
+              ],
+              "hash": "",
+              "variable": [
+                {
+                  "id": "ae52053f-243a-4981-b720-92d8b9768919",
+                  "key": "id",
+                  "value": "1001"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "a2a16dba-4f38-48a7-beed-ce008a4876ff",
+              "name": "201 Created - Profile Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}:/driver/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "driver",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1001"
+                    }
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"profileId\": \"1\",\n  \"driver\": {\n    \"firstName\": \"Alex\",\n    \"lastName\": \"Johnson\",\n    \"license\": {\n      \"issueDate\": \"2022-05-14\",\n      \"expiry\": \"2026-05-14\",\n      \"issuingState\": \"CA\",\n      \"restrictions\": [\n        \"B\"\n      ]\n    },\n    \"email\": \"alex.johnson@example.com\"\n  },\n  \"safetyScore\": 100,\n  \"hardStops\": 0,\n  \"speeding\": 0,\n  \"nightDrives\": 0,\n  \"weather\": 0,\n  \"ignoredWarnings\": 0\n}"
+            },
+            {
+              "id": "a7f6208d-5411-4f35-8b1d-6c98a3d78d3f",
+              "name": "409 Conflict - Profile Already Exists",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}:/driver/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "driver",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1001"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"PROFILE_ALREADY_EXISTS\",\n    \"message\": \"A safety profile already exists for this driver.\",\n    \"details\": {\n      \"driverId\": 1002,\n      \"existingProfileId\": \"2\"\n    }\n  }\n}"
+            },
+            {
+              "id": "159e2474-b8ea-467f-aff5-5bdd43821ad4",
+              "name": "500 - Unexpected Error",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}:/driver/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "driver",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1001"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Retrieve Driver Safety Profile",
+          "id": "74e4ea56-cc41-49af-8466-2feb081829b2",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}:/driver/:id#",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "port": "",
+              "path": [
+                "driver",
+                ":id"
+              ],
+              "hash": "",
+              "variable": [
+                {
+                  "id": "02d563cc-e941-498a-bfab-eef9e6233497",
+                  "key": "id",
+                  "value": "1001"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "689cb72b-8327-4af6-a045-7f33c5be1f13",
+              "name": "200 OK - Profile Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/driver/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "driver",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1001"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"profileId\": \"1\",\n  \"driver\": {\n    \"firstName\": \"Alex\",\n    \"lastName\": \"Johnson\",\n    \"license\": {\n      \"issueDate\": \"2022-05-14\",\n      \"expiry\": \"2026-05-14\",\n      \"issuingState\": \"CA\",\n      \"restrictions\": [\n        \"B\"\n      ]\n    },\n    \"email\": \"alex.johnson@example.com\"\n  },\n  \"safetyScore\": 100,\n  \"hardStops\": 0,\n  \"speeding\": 0,\n  \"nightDrives\": 0,\n  \"weather\": 0,\n  \"ignoredWarnings\": 0\n}"
+            },
+            {
+              "id": "e0947e98-1583-4605-b555-6e2b055e69e2",
+              "name": "404 Not Found - Profile Missing",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/driver/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "driver",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "0000"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"PROFILE_NOT_FOUND\",\n    \"message\": \"No safety profile found for the specified driver.\",\n    \"details\": {\n      \"driverId\": \"0000\"\n    }\n  }\n}"
+            },
+            {
+              "id": "18b277ae-2d1c-48e7-baef-f27d311c53bb",
+              "name": "500 - Unexpected Error",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/driver/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "driver",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1001"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Driver Safety Profile",
+          "id": "0dbaf7d1-3e85-4dee-8b39-d6c25eb7a57b",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}:/driver/:id#",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "port": "",
+              "path": [
+                "driver",
+                ":id"
+              ],
+              "hash": "",
+              "variable": [
+                {
+                  "id": "3a39753a-cead-4b9f-adae-09d27ab51261",
+                  "key": "id",
+                  "value": "1001"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "b63bef6d-f820-49f5-882b-245914fc12f1",
+              "name": "200 OK - Profile Updated",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"driver\": {\n    \"firstName\": \"Alex\",\n    \"lastName\": \"Johnson\",\n    \"license\": {\n      \"issueDate\": \"2022-05-14\",\n      \"expiry\": \"2026-05-14\",\n      \"issuingState\": \"CA\",\n      \"restrictions\": [\n        \"B\"\n      ]\n    },\n    \"email\": \"alex.johnson@example.com\"\n  },\n  \"safetyScore\": 95,\n  \"hardStops\": 0,\n  \"speeding\": 1,\n  \"nightDrives\": 0,\n  \"weather\": 0,\n  \"ignoredWarnings\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}:/driver/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "driver",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1001"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"profileId\": \"1\",\n  \"driver\": {\n    \"firstName\": \"Alex\",\n    \"lastName\": \"Johnson\",\n    \"license\": {\n      \"issueDate\": \"2022-05-14\",\n      \"expiry\": \"2026-05-14\",\n      \"issuingState\": \"CA\",\n      \"restrictions\": [\n        \"B\"\n      ]\n    },\n    \"email\": \"alex.johnson@example.com\"\n  },\n  \"safetyScore\": 95,\n  \"hardStops\": 0,\n  \"speeding\": 1,\n  \"nightDrives\": 0,\n  \"weather\": 0,\n  \"ignoredWarnings\": 0\n}"
+            },
+            {
+              "id": "c4240a0b-9b86-4048-909e-05812e694b21",
+              "name": "400 Bad Request - Validation Error",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"driver\": {\n    \"firstName\": \"Alex\",\n    \"lastName\": \"Johnson\",\n    \"license\": {\n      \"issueDate\": \"2022-05-14\",\n      \"expiry\": \"2026-05-14\",\n      \"issuingState\": \"CA\",\n      \"restrictions\": [\n        \"B\"\n      ]\n    },\n    \"email\": \"alex.johnson@example.com\"\n  },\n  \"safetyScore\": 110,\n  \"hardStops\": 0,\n  \"speeding\": 1,\n  \"nightDrives\": 0,\n  \"weather\": 0,\n  \"ignoredWarnings\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}:/driver/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "driver",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1001"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Request body failed validation.\",\n    \"details\": {\n      \"fields\": [\n        {\n          \"field\": \"safetyScore\",\n          \"issue\": \"must be an integer between 0 and 100\"\n        }\n      ]\n    }\n  }\n}"
+            },
+            {
+              "id": "0a9e5b7a-452d-42e4-8525-a03a3fe37a4e",
+              "name": "500 - Unexpected Error",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"driver\": {\n    \"firstName\": \"Alex\",\n    \"lastName\": \"Johnson\",\n    \"license\": {\n      \"issueDate\": \"2022-05-14\",\n      \"expiry\": \"2026-05-14\",\n      \"issuingState\": \"CA\",\n      \"restrictions\": [\n        \"B\"\n      ]\n    },\n    \"email\": \"alex.johnson@example.com\"\n  },\n  \"safetyScore\": 95,\n  \"hardStops\": 0,\n  \"speeding\": 1,\n  \"nightDrives\": 0,\n  \"weather\": 0,\n  \"ignoredWarnings\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}:/driver/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "driver",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1001"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Driver Safety Profile",
+          "id": "b6a3d301-9c70-4cb2-ad62-283e6858fae0",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}:/driver/:id#",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "port": "",
+              "path": [
+                "driver",
+                ":id"
+              ],
+              "hash": "",
+              "variable": [
+                {
+                  "id": "1ded0baa-6257-43ed-9b60-c7cc45bccccc",
+                  "key": "id",
+                  "value": "1001"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "004c22a5-d8bf-4cf9-b851-7d156eafafa2",
+              "name": "404 Not Found - Profile Missing",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/driver/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "driver",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1001"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"PROFILE_NOT_FOUND\",\n    \"message\": \"No safety profile found for the specified driver.\",\n    \"details\": {\n      \"driverId\": \"1001\"\n    }\n  }\n}"
+            },
+            {
+              "id": "757ed335-79ce-4076-8931-f628ee027c9b",
+              "name": "204 No Content - Profile Deleted",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}:/driver/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "driver",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1001"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "responseTime": null,
+              "body": " "
+            },
+            {
+              "id": "b3b5df54-c5a5-4c55-9fc0-f6d8b875ba41",
+              "name": "500 - Unexpected Error",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/driver/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "driver",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1001"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+            }
+          ]
+        }
+      ],
+      "id": "9a465aa3-768f-443f-9a29-694d42902974",
+      "description": "Endpoints for managing Driver Safety Profiles within the SafeStar Service. A Driver Safety Profile tracks the safety metrics associated with a specific driver, identified by their ID from the upstream Driver Service. This folder provides the full set of CRUD operations — create a new profile, retrieve an existing one, update it with new safety data, or delete it when no longer needed. Driver IDs used here should correspond to valid drivers already registered in the Driver Service."
+    },
+    {
+      "name": "Vehicle Safety",
+      "item": [
+        {
+          "name": "Safety Scan",
+          "item": [
+            {
+              "name": "Run",
+              "id": "3bab3760-32a0-473a-a502-eb97ec0bc1f0",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"vehicle\": \"1002\",\n  \"driver\": \"1001\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/run",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "run"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "id": "3ab4cc9e-49bb-4d3c-8423-a88e5a60f9ad",
+                  "name": "201 - Run started successfully",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"vehicle\": \"1002\",\n  \"driver\": \"1001\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/run",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "run"
+                      ]
+                    }
+                  },
+                  "status": "Created",
+                  "code": 201,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json",
+                      "disabled": false,
+                      "description": ""
+                    }
+                  ],
+                  "cookie": [],
+                  "responseTime": null,
+                  "body": "{\n  \"run\": \"1\",\n  \"status\": \"QUEUED\"\n}"
+                },
+                {
+                  "id": "b6302cad-3952-482b-af41-a79945198ccd",
+                  "name": "500 - Unexpected Error",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"vehicle\": \"1002\",\n  \"driver\": \"1001\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/run",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "run"
+                      ]
+                    }
+                  },
+                  "status": "Internal Server Error",
+                  "code": 500,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json",
+                      "disabled": false,
+                      "description": ""
+                    }
+                  ],
+                  "cookie": [],
+                  "responseTime": null,
+                  "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+                }
+              ]
+            },
+            {
+              "name": "Run Status",
+              "id": "743fc7a6-3419-43b1-bcd2-c7a825ef5c05",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/run/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "run",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "id": "25babd47-b158-43c3-9496-aa6cc4b251bc",
+                      "key": "id",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "id": "9bf802d1-4d84-434f-af12-7987fc5119ce",
+                  "name": "200 - Completed run retrieved successfully",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}:/run/:id#",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "port": "",
+                      "path": [
+                        "run",
+                        ":id"
+                      ],
+                      "hash": "",
+                      "variable": [
+                        {
+                          "key": "id",
+                          "value": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json",
+                      "disabled": false,
+                      "description": ""
+                    }
+                  ],
+                  "cookie": [],
+                  "responseTime": null,
+                  "body": "{\n    \"run\": \"1\",\n    \"status\": \"COMPLETE\"\n}"
+                },
+                {
+                  "id": "301a1325-c85e-45cd-9514-e10bd95c33a6",
+                  "name": "200 - Completed run retrieved successfully",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}:/run/:id#",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "port": "",
+                      "path": [
+                        "run",
+                        ":id"
+                      ],
+                      "hash": "",
+                      "variable": [
+                        {
+                          "key": "id",
+                          "value": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json",
+                      "disabled": false,
+                      "description": ""
+                    }
+                  ],
+                  "cookie": [],
+                  "responseTime": null,
+                  "body": "{\n  \"run\": \"1\",\n  \"status\": \"COMPLETE\"\n}"
+                },
+                {
+                  "id": "82099627-d445-4b56-aeae-90f4e39bc49b",
+                  "name": "500 - Unexpected Error",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}:/run/:id#",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "port": "",
+                      "path": [
+                        "run",
+                        ":id"
+                      ],
+                      "hash": "",
+                      "variable": [
+                        {
+                          "key": "id",
+                          "value": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Internal Server Error",
+                  "code": 500,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json",
+                      "disabled": false,
+                      "description": ""
+                    }
+                  ],
+                  "cookie": [],
+                  "responseTime": null,
+                  "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+                }
+              ]
+            },
+            {
+              "name": "Cancel Run",
+              "id": "2f816b2a-e3e4-4048-9a14-15b980d8611c",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/run/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "run",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "id": "62a80bcb-0875-4d51-8a35-52047749b024",
+                      "key": "id",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "id": "bba7f6c1-c8bb-4781-8bf2-664d9e00c934",
+                  "name": "204 - Run cancelled successfully",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}:/run/:id#",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "port": "",
+                      "path": [
+                        "run",
+                        ":id"
+                      ],
+                      "hash": "",
+                      "variable": [
+                        {
+                          "key": "id",
+                          "value": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "text",
+                  "header": [],
+                  "cookie": [],
+                  "responseTime": null,
+                  "body": ""
+                },
+                {
+                  "id": "ffb283df-791d-4141-b266-229fba3c87ab",
+                  "name": "500 - Unexpected Error",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}:/run/:id#",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "port": "",
+                      "path": [
+                        "run",
+                        ":id"
+                      ],
+                      "hash": "",
+                      "variable": [
+                        {
+                          "key": "id",
+                          "value": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Internal Server Error",
+                  "code": 500,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json",
+                      "disabled": false,
+                      "description": ""
+                    }
+                  ],
+                  "cookie": [],
+                  "responseTime": null,
+                  "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+                }
+              ]
+            }
+          ],
+          "id": "16f02a44-0750-40e6-bba6-f5513478b6bf",
+          "description": "Endpoints for managing asynchronous safety scan runs against a driver-vehicle pairing. A safety scan evaluates the combined safety data of a driver and vehicle to determine their overall safety status. Use the Run endpoint to kick off a new scan, Run Status to poll for its completion, and Cancel Run to abort an in-progress scan if needed. The run ID returned when starting a scan is required for both status checks and cancellation."
+        },
+        {
+          "name": "Create Vehicle Safety Profile",
+          "id": "59ed54ad-3e6c-49bd-a2cd-3f65fb7572fa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vin\": \"1HGCM82633A004352\",\n  \"tpms\": \"OK\",\n  \"tailLights\": \"OK\",\n  \"oilPressure\": \"OK\",\n  \"sensors\": \"OK\",\n  \"defrost\": \"OK\",\n  \"airbags\": \"OK\",\n  \"battery\": \"OK\",\n  \"newCode\": true,\n  \"activeCodes\": [\n    \"P0300\",\n    \"P0420\",\n    \"P0455\",\n    \"P0171\",\n    \"P0128\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}:/vehicle/:id#",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "port": "",
+              "path": [
+                "vehicle",
+                ":id"
+              ],
+              "hash": "",
+              "variable": [
+                {
+                  "id": "695f354c-3d22-4f3a-a0f8-281e8664042d",
+                  "key": "id",
+                  "value": "1002"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "cdd57f80-cae7-4b27-8daf-be54266ed281",
+              "name": "201 Created - Vehicle Profile Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"vin\": \"1HGCM82633A004352\",\n  \"tpms\": \"OK\",\n  \"tailLights\": \"OK\",\n  \"oilPressure\": \"OK\",\n  \"sensors\": \"OK\",\n  \"defrost\": \"OK\",\n  \"airbags\": \"OK\",\n  \"battery\": \"OK\",\n  \"newCode\": true,\n  \"activeCodes\": [\n    \"P0300\",\n    \"P0420\",\n    \"P0455\",\n    \"P0171\",\n    \"P0128\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"vehicleId\": \"2a8d3c55-0f3a-4c31-8a2a-3f2fd3a33d2d\",\n  \"profileId\": \"aa7f3f4a-6d6d-4b39-a11a-3cf8c9fe0a5b\",\n  \"createdAt\": \"2026-03-12T10:25:01.000Z\",\n  \"updatedAt\": \"2026-03-12T10:25:01.000Z\",\n  \"status\": \"ACTIVE\",\n  \"riskScore\": 12,\n  \"vin\": \"1HGCM82633A004352\",\n  \"make\": \"Toyota\",\n  \"model\": \"Camry\",\n  \"year\": 2021,\n  \"metrics\": {\n    \"hardCorneringEvents\": 0,\n    \"hardBrakingEvents\": 0,\n    \"speedingEvents\": 0\n  }\n}"
+            },
+            {
+              "id": "d68ee889-a3d7-473a-af3d-41954e822f88",
+              "name": "400 Bad Request - Validation Error",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"vin\": \"1HGCM82633A004352\",\n  \"tpms\": \"OK\",\n  \"tailLights\": \"OK\",\n  \"oilPressure\": \"OK\",\n  \"sensors\": \"OK\",\n  \"defrost\": \"OK\",\n  \"airbags\": \"OK\",\n  \"battery\": \"OK\",\n  \"newCode\": true,\n  \"activeCodes\": [\n    \"P0300\",\n    \"P0420\",\n    \"P0455\",\n    \"P0171\",\n    \"P0128\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Request body failed validation.\",\n    \"details\": {\n      \"fields\": [\n        {\n          \"field\": \"vin\",\n          \"issue\": \"must be 17 characters\"\n        }\n      ]\n    }\n  }\n}"
+            },
+            {
+              "id": "e6872aa0-4411-451c-b042-1c7c6d643bf5",
+              "name": "409 Conflict - Profile Already Exists",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"vin\": \"1HGCM82633A004352\",\n  \"tpms\": \"OK\",\n  \"tailLights\": \"OK\",\n  \"oilPressure\": \"OK\",\n  \"sensors\": \"OK\",\n  \"defrost\": \"OK\",\n  \"airbags\": \"OK\",\n  \"battery\": \"OK\",\n  \"newCode\": true,\n  \"activeCodes\": [\n    \"P0300\",\n    \"P0420\",\n    \"P0455\",\n    \"P0171\",\n    \"P0128\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"PROFILE_ALREADY_EXISTS\",\n    \"message\": \"A safety profile already exists for this vehicle.\",\n    \"details\": {\n      \"vehicleId\": 1002,\n      \"existingProfileId\": \"2\",\n      \"vin\": \"1HGCM82633A004352\"\n    }\n  }\n}"
+            },
+            {
+              "id": "d908d03a-c496-49ec-ba81-4b6f7b654878",
+              "name": "500 - Unexpected Error",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"vin\": \"1HGCM82633A004352\",\n  \"tpms\": \"OK\",\n  \"tailLights\": \"OK\",\n  \"oilPressure\": \"OK\",\n  \"sensors\": \"OK\",\n  \"defrost\": \"OK\",\n  \"airbags\": \"OK\",\n  \"battery\": \"OK\",\n  \"newCode\": true,\n  \"activeCodes\": [\n    \"P0300\",\n    \"P0420\",\n    \"P0455\",\n    \"P0171\",\n    \"P0128\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "javascript",
+              "header": [],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n    \"error\": {\n        \"code\": \"UNEXPECTED_ERROR\",\n        \"message\": \"An unexpected error occurred.\",\n        \"details\": {}\n    }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Retrieve Vehicle Safety Profile",
+          "id": "9a70529d-8c21-4a28-a86f-25c90ad347fc",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}:/vehicle/:id#",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "port": "",
+              "path": [
+                "vehicle",
+                ":id"
+              ],
+              "hash": "",
+              "variable": [
+                {
+                  "id": "bf10af32-17eb-4682-bb0d-adca890ccfcb",
+                  "key": "id",
+                  "value": "1002"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "84e1145b-0fe6-4e3e-be35-4c966b8fdaf5",
+              "name": "200 OK - Vehicle Profile Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"vehicle\": {\n    \"id\": 123,\n    \"vin\": \"1HGCM82633A004352\",\n    \"make\": \"Honda\",\n    \"model\": \"Accord\",\n    \"year\": 2020,\n    \"mileage\": 45000\n  },\n  \"tpms\": \"OK\",\n  \"tailLights\": \"OK\",\n  \"oilPressure\": \"OK\",\n  \"sensors\": \"OK\",\n  \"defrost\": \"OK\",\n  \"airbags\": \"OK\",\n  \"battery\": \"OK\",\n  \"newCode\": true,\n  \"activeCodes\": [\n    \"P0300\",\n    \"P0420\",\n    \"P0455\",\n    \"P0171\",\n    \"P0128\"\n  ]\n}"
+            },
+            {
+              "id": "7620406c-cb7e-419d-8e52-561e47514182",
+              "name": "404 Not Found - Vehicle Profile Missing",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002",
+                      "description": "Vehicle UUID"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"VEHICLE_PROFILE_NOT_FOUND\",\n    \"message\": \"No safety profile found for the specified vehicle.\",\n    \"details\": {\n      \"vehicleId\": \"1002\"\n    }\n  }\n}"
+            },
+            {
+              "id": "e1991168-63a6-421e-9937-67458c996ce7",
+              "name": "404 Not Found - Vehicle Profile Missing",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"VEHICLE_PROFILE_NOT_FOUND\",\n    \"message\": \"No safety profile found for the specified vehicle.\",\n    \"details\": {\n      \"vehicleId\": \"1002\"\n    }\n  }\n}"
+            },
+            {
+              "id": "12917bb8-5d68-4b81-97c5-5c6a6c23bf40",
+              "name": "Retrieve Vehicle Safety Profile",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Vehicle Safety Profile",
+          "id": "a7efc6bb-9360-4b75-8db5-c601b44ff7ea",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"newCode\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}:/vehicle/:id#",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "port": "",
+              "path": [
+                "vehicle",
+                ":id"
+              ],
+              "hash": "",
+              "variable": [
+                {
+                  "id": "e7d23393-1415-4ca1-b594-5be1c6cae785",
+                  "key": "id",
+                  "value": "1002"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "5fe79e69-5ceb-4335-91f3-e32beac16c25",
+              "name": "200 OK - Vehicle Profile Updated",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"newCode\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"vin\": \"1HGCM82633A004352\",\n  \"tpms\": \"OK\",\n  \"tailLights\": \"OK\",\n  \"oilPressure\": \"OK\",\n  \"sensors\": \"OK\",\n  \"defrost\": \"OK\",\n  \"airbags\": \"OK\",\n  \"battery\": \"OK\",\n  \"newCode\": false,\n  \"activeCodes\": [\n    \"P0300\",\n    \"P0420\",\n    \"P0455\",\n    \"P0171\",\n    \"P0128\"\n  ]\n}"
+            },
+            {
+              "id": "5b6eed65-2d25-4ed7-8f68-97a1891dc170",
+              "name": "400 Bad Request - Validation Error",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Request body failed validation.\",\n    \"details\": {\n      \"fields\": [\n        {\n          \"field\": \"battery\",\n          \"issue\": \"value must be an enum: [OK, LOW, ERR]\"\n        }\n      ]\n    }\n  }\n}"
+            },
+            {
+              "id": "daf6a310-a6b5-405f-8216-b5510e5bf89d",
+              "name": "500 - Unexpected Error",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Vehicle Safety Profile",
+          "id": "76f48239-08e7-41f7-a857-c5d9654c0f0d",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}:/vehicle/:id#",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "port": "",
+              "path": [
+                "vehicle",
+                ":id"
+              ],
+              "hash": "",
+              "variable": [
+                {
+                  "id": "17f25ad0-3e15-4e3b-be58-1dd556cdff01",
+                  "key": "id",
+                  "value": "1002"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "503053ff-3614-4eaf-884c-a0fdf1034598",
+              "name": "404 Not Found - Vehicle Profile Missing",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"VEHICLE_PROFILE_NOT_FOUND\",\n    \"message\": \"No safety profile found for the specified vehicle.\",\n    \"details\": {\n      \"vehicleId\": \"1002\"\n    }\n  }\n}"
+            },
+            {
+              "id": "565a06ec-9d1d-41a6-94a4-48519a71b654",
+              "name": "204 No Content - Vehicle Profile Deleted",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "responseTime": null,
+              "body": " "
+            },
+            {
+              "id": "58d144f9-fd19-4966-8edf-4593892e760a",
+              "name": "500 - Unexpected Error",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/vehicle/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "vehicle",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+            }
+          ]
+        }
+      ],
+      "id": "cbdef7b0-3b45-44b9-8b02-b11241eca678",
+      "description": "Endpoints for managing Vehicle Safety Profiles within the SafeStar Service. A Vehicle Safety Profile captures the safety state of a specific vehicle, identified by its ID from the upstream Vehicle Service, including sensor statuses (TPMS, airbags, battery, oil pressure, etc.) and active OBD-II diagnostic codes. This folder provides the full set of CRUD operations for vehicle profiles, as well as a nested Safety Scan subfolder for triggering and managing asynchronous safety scan runs against a driver-vehicle pairing. Vehicle IDs used here should correspond to valid vehicles already registered in the Vehicle Service."
+    },
+    {
+      "name": "Display",
+      "item": [
+        {
+          "name": "Get message display upon completed safety checks",
+          "id": "2388c795-b43d-4b3e-925e-2e3e1a9107e0",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driver\": \"1001\",\n  \"vehicle\": \"1002\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/display",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "display"
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "bfae7b0e-89ab-4604-bff9-e22d67e50b4c",
+              "name": "200 - Display custom message after successful run",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"driver\": \"1001\",\n  \"vehicle\": \"1002\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/display",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "display"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"message\": \" Hey {{driverFirstName}} ! Safety score: 100 - perfect drive vibes 😄 Keep it up: smooth accel/brake + stay alert. New codes found: P0300(misfire), P0420(catalyst), P0455(EVAP leak—check gas cap), P0171(lean), P0128(coolant/thermostat). 📅 Book service soon to avoid mpg drop. 🔧\",\n  \"html\": \"<div>🚗✅ Hey {{driverFirstName}} \\\"\\\"! Safety score: <b>100</b>—perfect drive vibes 😄 Keep it up: smooth accel/brake + stay alert. New codes found: <b>P0300</b>(misfire), <b>P0420</b>(catalyst), <b>P0455</b>(EVAP leak—check gas cap), <b>P0171</b>(lean), <b>P0128</b>(coolant/thermostat). 📅 Book service soon to avoid mpg drop. 🔧</div>\"\n}"
+            },
+            {
+              "id": "1ab58a9e-bc6d-4bd8-8fdc-96aeba9d950f",
+              "name": "500 - Unexpected Error",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"driver\": \"1001\",\n  \"vehicle\": \"1002\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/display",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "display"
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+            }
+          ]
+        }
+      ],
+      "id": "8df71ea0-42ea-4d77-8d6f-f43667033f05",
+      "description": "Endpoint for retrieving the personalized Driver Message display for a driver-vehicle pair. Once safety checks have been completed for a given driver and vehicle, this endpoint returns a customized message with feedback tailored to their combined safety data — helping drivers understand their current safety standing and how they can improve. This is typically the final step in the SafeStar safety check workflow."
+    },
+    {
+      "name": "Reporting",
+      "item": [
+        {
+          "name": "Run diagnostic and generate report",
+          "id": "86ca93de-0f23-40e8-8d3e-343f283b9bd1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}:/diagnostics/generate/:vehicleId#",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "port": "",
+              "path": [
+                "diagnostics",
+                "generate",
+                ":vehicleId"
+              ],
+              "hash": "",
+              "variable": [
+                {
+                  "id": "e2e5daf7-29c4-4516-9e16-4977c49ad78f",
+                  "key": "vehicleId",
+                  "value": "1002"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "d2f60762-83f9-4919-bc91-1473ad2cecb7",
+              "name": "201 - Diagnostic report generated successfully",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/diagnostics/generate/:vehicleId#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "diagnostics",
+                    "generate",
+                    ":vehicleId"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "vehicleId",
+                      "value": "1002"
+                    }
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"status\": \"queued\",\n  \"id\": \"1\"\n}"
+            },
+            {
+              "id": "53411ada-1c92-4c13-8331-33128a947bd6",
+              "name": "500 - Unexpected Error",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/diagnostics/generate/:vehicleId#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "diagnostics",
+                    "generate",
+                    ":vehicleId"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "vehicleId",
+                      "value": "1003"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Retrieve diagnostic report",
+          "id": "4b446cab-626b-4c9d-9fe6-84d63dc54968",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}:/diagnostics/:id#",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "port": "",
+              "path": [
+                "diagnostics",
+                ":id"
+              ],
+              "hash": "",
+              "variable": [
+                {
+                  "id": "6e502530-a7ac-4231-a4ef-52599a9507cb",
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "105dbcc0-95c6-4835-b40d-ef5f4980ac4c",
+              "name": "200 - Report sucessfully retrieve",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/diagnostics/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "diagnostics",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"id\": \"{{$pathSegments '1'}}\",\n  \"status\": \"success\",\n  \"report\": {\n    \"timestamp\": \"2026-03-13T10:15:00Z\",\n    \"status\": \"FAILED\",\n    \"job\": {\n      \"jobId\": \"JOB-784512\",\n      \"type\": \"VehicleSafetyScan\",\n      \"completed\": true,\n      \"durationMs\": 4823,\n      \"apiVersion\": \"v2.4.1\"\n    },\n    \"vehicle\": {\n      \"id\": 1,\n      \"vin\": \"1HGCM82633A004352\",\n      \"make\": \"Honda\",\n      \"model\": \"Accord\",\n      \"year\": 2020,\n      \"mileage\": 45000\n    },\n    \"checks\": {\n      \"tpms\": {\n        \"status\": \"OK\",\n        \"severity\": \"NONE\"\n      },\n      \"tailLights\": {\n        \"status\": \"OK\",\n        \"severity\": \"NONE\"\n      },\n      \"oilPressure\": {\n        \"status\": \"OK\",\n        \"severity\": \"NONE\"\n      },\n      \"sensors\": {\n        \"status\": \"OK\",\n        \"severity\": \"NONE\"\n      },\n      \"defrost\": {\n        \"status\": \"OK\",\n        \"severity\": \"NONE\"\n      },\n      \"airbags\": {\n        \"status\": \"OK\",\n        \"severity\": \"NONE\"\n      },\n      \"battery\": {\n        \"status\": \"OK\",\n        \"voltage\": 12.6,\n        \"severity\": \"NONE\"\n      }\n    },\n    \"diagnostics\": {\n      \"newCodeDetected\": true,\n      \"activeCodes\": [\n        {\n          \"code\": \"P0300\",\n          \"description\": \"Random/Multiple Cylinder Misfire Detected\",\n          \"severity\": \"CRITICAL\",\n          \"recommendedAction\": \"Inspect ignition system, spark plugs, and fuel injectors immediately.\"\n        },\n        {\n          \"code\": \"P0420\",\n          \"description\": \"Catalyst System Efficiency Below Threshold\",\n          \"severity\": \"MAJOR\",\n          \"recommendedAction\": \"Inspect catalytic converter and oxygen sensors.\"\n        },\n        {\n          \"code\": \"P0455\",\n          \"description\": \"Evaporative Emission System Leak (Large Leak)\",\n          \"severity\": \"MAJOR\",\n          \"recommendedAction\": \"Check fuel cap, EVAP hoses, and purge valve.\"\n        },\n        {\n          \"code\": \"P0171\",\n          \"description\": \"System Too Lean (Bank 1)\",\n          \"severity\": \"MAJOR\",\n          \"recommendedAction\": \"Inspect for vacuum leaks and check fuel delivery system.\"\n        },\n        {\n          \"code\": \"P0128\",\n          \"description\": \"Coolant Thermostat Temperature Below Regulating Temperature\",\n          \"severity\": \"MODERATE\",\n          \"recommendedAction\": \"Inspect thermostat and coolant temperature sensor.\"\n        }\n      ],\n      \"failureReason\": \"Active diagnostic trouble codes detected during safety scan.\"\n    },\n    \"summary\": {\n      \"overallSafetyStatus\": \"NOT SAFE TO RELEASE\",\n      \"criticalIssues\": 1,\n      \"majorIssues\": 3,\n      \"moderateIssues\": 1,\n      \"notes\": \"Vehicle passed physical safety component checks but failed due to active engine diagnostic trouble codes.\"\n    }\n  }\n}"
+            },
+            {
+              "id": "865a8095-66ed-4025-8367-da310ce9c95b",
+              "name": "500 - Unexpected Error",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/diagnostics/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "diagnostics",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Send diagnostic report",
+          "id": "091a8c85-5784-4cb0-a315-5d45349ca540",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}:/diagnostics/send/:id#",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "port": "",
+              "path": [
+                "diagnostics",
+                "send",
+                ":id"
+              ],
+              "hash": "",
+              "variable": [
+                {
+                  "id": "1898c82e-4548-4476-96c4-7e3182cb7f12",
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "4b00cd40-c3f0-4bc5-a3b5-bea0a7cfb62f",
+              "name": "204 - Report sent successfully",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}:/diagnostics/send/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "diagnostics",
+                    "send",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": ""
+            },
+            {
+              "id": "d4bf1ac9-0461-4603-93fa-67c1034a403b",
+              "name": "500 - Unexpected Error",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}:/diagnostics/send/:id#",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "port": "",
+                  "path": [
+                    "diagnostics",
+                    "send",
+                    ":id"
+                  ],
+                  "hash": "",
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json",
+                  "disabled": false,
+                  "description": ""
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\n  \"error\": {\n    \"code\": \"UNEXPECTED_ERROR\",\n    \"message\": \"An unexpected error occurred.\",\n    \"details\": {}\n  }\n}"
+            }
+          ]
+        }
+      ],
+      "id": "bacd505d-9285-459d-80bb-0af2340746e6",
+      "description": "Endpoints for generating, retrieving, and sending vehicle diagnostic reports within the SafeStar Service. A diagnostic report is produced by running a full diagnostic check against a vehicle's safety profile and OBD-II data. Once generated, reports can be retrieved by ID for review or dispatched onward using the send endpoint. This folder supports the full diagnostic reporting lifecycle — from triggering a new report generation through to delivery."
+    }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "value",
+        "value": "{{vault:apiKey}}",
+        "type": "string"
+      },
+      {
+        "key": "key",
+        "value": "X-API-Key",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "{{baseUrl}}",
+      "type": "string"
+    }
+  ]
+}
